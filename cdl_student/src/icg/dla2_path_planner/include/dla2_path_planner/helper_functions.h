@@ -143,7 +143,39 @@ public:
 class ValidityChecker3DWDistMap : public ob::StateValidityChecker
 {
     // start to code here...
+private:
+    std::shared_ptr<DLA2DistanceMap> p_distmap;
 
+public:
+    ValidityChecker3DWDistMap(const ob::SpaceInformationPtr& si,
+                              std::shared_ptr<DLA2DistanceMap> p_distmap_in) :
+        ob::StateValidityChecker(si), p_distmap(p_distmap_in) {}
+
+    // A state is valid if it is inside the map and not in an obstacle
+    bool isValid(const ob::State* state) const override
+    {
+        return this->clearance(state) > 0.0;
+    }
+
+    // Distance to the nearest obstacle (in meters), capped at the EDT's max distance
+    double clearance(const ob::State* state) const override
+    {
+        const auto* state3D = state->as<ob::RealVectorStateSpace::StateType>();
+        const octomap::point3d p(state3D->values[0], state3D->values[1], state3D->values[2]);
+
+        // Outside the mapped bounding box, treat the state as invalid
+        const octomap::point3d &mn = p_distmap->getMapMin();
+        const octomap::point3d &mx = p_distmap->getMapMax();
+        if (p.x() < mn.x() || p.y() < mn.y() || p.z() < mn.z() ||
+            p.x() > mx.x() || p.y() > mx.y() || p.z() > mx.z())
+        {
+            return -1.0;
+        }
+
+        // 0 means occupied. The EDT can also return a negative error value, so check for that.
+        const float d = p_distmap->getDistanceMap().getDistance(p);
+        return (d < 0.0f) ? -1.0 : static_cast<double>(d);
+    }
 };
 
 
@@ -270,7 +302,18 @@ public:
     }
 
     ompl::base::Cost motionCost(const ompl::base::State *s1, const ompl::base::State *s2) const override {
-	return ompl::base::Cost(si_->distance(s1, s2));
+	    //return ompl::base::Cost(si_->distance(s1, s2));
+
+        const double Z_COSTFACTOR = 100.0;
+
+        const auto *p1 = s1->as<ompl::base::RealVectorStateSpace::StateType>();
+        const auto *p2 = s2->as<ompl::base::RealVectorStateSpace::StateType>();
+
+        const double dx = p1->values[0] - p2->values[0];
+        const double dy = p1->values[1] - p2->values[1];
+        const double dz = p1->values[2] - p2->values[2];
+
+        return ompl::base::Cost(std::sqrt(dx*dx + dy*dy + Z_COSTFACTOR * dz*dz));
     }
 
     ompl::base::Cost motionCostHeuristic(const ompl::base::State *s1, const ompl::base::State *s2) const override  {

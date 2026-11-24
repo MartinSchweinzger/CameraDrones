@@ -201,13 +201,13 @@ void DLA2PathPlanner::plan()
     // After creating the class, change the "basic_collision_checker" to true and uncomment the line in
     // the else condition, then recompile and run to check the new planned path. 
 
-    bool basic_collision_checker = true; 
+    bool basic_collision_checker = false;  //was set to false to enable the new collision checker 
     // Set the object used to check which states in the space are valid
     if (basic_collision_checker){ // using simple collision checker 
         si->setStateValidityChecker(std::make_shared<ValidityChecker3D>(si));
     }
     else { // using collision checker from dynamic_edt_3d
-        // si->setStateValidityChecker(std::make_shared<ValidityChecker3DWDistMap>(si,p_distmap));
+        si->setStateValidityChecker(std::make_shared<ValidityChecker3DWDistMap>(si,p_distmap));
     }
 
     // ------------------------------------------------------------------------------------------------- //
