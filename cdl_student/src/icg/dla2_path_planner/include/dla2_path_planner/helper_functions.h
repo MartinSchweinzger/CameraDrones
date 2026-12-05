@@ -157,24 +157,29 @@ public:
         return this->clearance(state) > 0.0;
     }
 
-    // Distance to the nearest obstacle (in meters), capped at the EDT's max distance
     double clearance(const ob::State* state) const override
     {
         const auto* state3D = state->as<ob::RealVectorStateSpace::StateType>();
         const octomap::point3d p(state3D->values[0], state3D->values[1], state3D->values[2]);
 
-        // Outside the mapped bounding box, treat the state as invalid
-        const octomap::point3d &mn = p_distmap->getMapMin();
-        const octomap::point3d &mx = p_distmap->getMapMax();
-        if (p.x() < mn.x() || p.y() < mn.y() || p.z() < mn.z() ||
-            p.x() > mx.x() || p.y() > mx.y() || p.z() > mx.z())
+        // if outside of the map area, treat like collision
+        const octomap::point3d &map_min = p_distmap->getMapMin();
+        const octomap::point3d &map_max = p_distmap->getMapMax();
+        if (p.x() < map_min.x() || p.y() < map_min.y() || p.z() < map_min.z() ||
+            p.x() > map_max.x() || p.y() > map_max.y() || p.z() > map_max.z())
         {
             return -1.0;
         }
 
-        // 0 means occupied. The EDT can also return a negative error value, so check for that.
         const float d = p_distmap->getDistanceMap().getDistance(p);
-        return (d < 0.0f) ? -1.0 : static_cast<double>(d);
+
+        // Limiting the maximum clearance to avoid the path planner from rewarding going further away 
+        // from obstacles (and especially the floor) if this is not necessary and to reduce unnecessary path length
+        // and in this assignment especially limiting z-movement
+        const double MAX_CLEARANCE = 0.5; // maximum clearance to consider for the cost function
+
+        return std::min(static_cast<double>(d), MAX_CLEARANCE); //with limiting the maximum clearance
+        //return static_cast<double>(d); // without limiting the maximum clearance
     }
 };
 
