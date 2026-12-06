@@ -311,7 +311,9 @@ void DLA2PathPlanner::plan()
                 // double snapToVertex = 0.1; // 0.1 (less points dronespace) // 0.05 (less points) // 0.025 (quite good) // 0.01 (more points) // original value: 0.005
                 //snapToVertex = 0.15; //0.005 + double(i)/double(runs)*0.200; // test for mav_trajectory_generation::NonlinearOptimizationParameters::kSquaredTimeAndConstraints;
                 // I am not sure that perturbPath is cost-aware anymore...
-                //simplifier.perturbPath(*p_path_after_, 2.0, 100, 100, snapToVertex); // test for mav_trajectory_generation::NonlinearOptimizationParameters::kSquaredTimeAndConstraints;
+
+                // added perturbPath (disabled by default in framework)
+                simplifier.perturbPath(*p_path_after_, 2.0, 100, 100, snapToVertex); // test for mav_trajectory_generation::NonlinearOptimizationParameters::kSquaredTimeAndConstraints;
                 simplifier.shortcutPath(*p_path_after_, 100, 100, 0.33, snapToVertex);
                 // reduceVertices is not cost-aware, I increased value of snapToVertex instead
                 //simplifier.reduceVertices(*p_path_after_, 100, 100, 0.33);
@@ -320,7 +322,7 @@ void DLA2PathPlanner::plan()
                 ROS_INFO("perturbPath+shortcutPath; cost_after: %f, original cost: %f", cost_after, original_cost.value());
             }
             unsigned int num_bspline_passess = 0; // 1-2 BSpline pass to make trajectory smoother
-            if (num_bspline_passess>0) {
+            if (num_bspline_passess>0) { 
                 simplifier.smoothBSpline(*p_path_after_, num_bspline_passess);  
             }
             cost_after = p_path_after_->cost(p_obj_).value();

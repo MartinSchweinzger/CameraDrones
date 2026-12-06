@@ -22,6 +22,8 @@ find_package(catkin REQUIRED COMPONENTS
   octomap_ros
   icg_srvs
   cdl_common
+  mav_trajectory_generation #added for trajectory metrics
+  mav_trajectory_generation_ros #added for trajectory metrics
   # dynamic_edt_3d
 )
 
@@ -162,6 +164,18 @@ target_link_libraries(${PROJECT_NAME}_apriltag_parser_service_server
 		${catkin_LIBRARIES}
 )
 # --------------------------------
+
+
+# added for trajactory metric visualization
+add_executable(trajectory_metrics src/dla2_path_planner/trajectory_metrics.cpp)
+target_link_libraries(trajectory_metrics
+  ${catkin_LIBRARIES}
+)
+add_dependencies(trajectory_metrics
+  ${catkin_EXPORTED_TARGETS}
+)
+
+
 
 ## Mark executables and/or libraries for installation
 install(TARGETS ${PROJECT_NAME}_ros_node ${PROJECT_NAME}_ros

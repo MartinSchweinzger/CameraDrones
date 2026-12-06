@@ -37,6 +37,8 @@
 	<run_depend>icg_srvs</run_depend>
 	<run_depend>cdl_common</run_depend>
   
+  <build_depend>mav_trajectory_generation</build_depend>
+  <build_depend>mav_trajectory_generation_ros</build_depend>
 
   <!--
   <export>
